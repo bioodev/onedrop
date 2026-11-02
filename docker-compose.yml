@@ -10,6 +10,11 @@ services:
       ONEDROP_PART_SIZE: ${ONEDROP_PART_SIZE:-32MiB}
     volumes:
       - onedrop-data:/data
+    labels:
+      # Basic auth opcional del proxy. Si ONEDROP_BASIC_AUTH está vacío, el
+      # middleware existe pero no se aplica: no lo referencies en el dominio.
+      # Genera el valor con: htpasswd -nbB usuario 'clave'
+      - traefik.http.middlewares.onedrop-auth.basicauth.users=${ONEDROP_BASIC_AUTH:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 30s

@@ -36,7 +36,11 @@ func Get(args []string) error {
 		return err
 	}
 
-	resp, err := http.Post(link, "application/octet-stream", nil)
+	req, err := http.NewRequest(http.MethodPost, link, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := newDoer(cfg.Token, cfg.Basic).do(req)
 	if err != nil {
 		return err
 	}

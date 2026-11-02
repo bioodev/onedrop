@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>onedrop</title>
+<style>
+  :root{color-scheme:light dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;
+       font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+       background:#0d0f12;color:#e8eaed;padding:1.5rem}
+  main{width:100%;max-width:34rem}
+  .brand{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;
+         color:#6f7683;margin:0 0 1.25rem}
+  .card{background:#14181e;border:1px solid #232a33;border-radius:14px;padding:1.6rem}
+  h1{font-size:1.15rem;margin:0 0 .2rem;font-weight:600;letter-spacing:-.01em}
+  .hint{margin:0 0 1.2rem;color:#8a919d;font-size:.85rem}
+  label{display:block;font-size:.78rem;color:#8a919d;margin:0 0 .35rem;
+        text-transform:uppercase;letter-spacing:.08em}
+  input[type=password],input[type=text],select{
+    width:100%;padding:.6rem .7rem;border-radius:8px;border:1px solid #2b333d;
+    background:#0f1318;color:#e8eaed;font:inherit;font-size:.95rem}
+  input:focus,select:focus{outline:2px solid #2f6fce;outline-offset:1px}
+  .drop{margin:1.1rem 0;padding:1.4rem 1rem;border:1.5px dashed #2f3a46;border-radius:10px;
+        text-align:center;color:#9aa2ae;transition:border-color .15s,background .15s;cursor:pointer}
+  .drop.over{border-color:#3b82f6;background:#101a28}
+  .drop p{margin:.2rem 0}
+  .drop strong{color:#e8eaed;font-weight:600;word-break:break-all}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:1.1rem}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:0}
+  button.primary{width:100%;padding:.8rem;background:#3b82f6;color:#fff;font-weight:600}
+  button.primary:hover{background:#2f74e0}
+  button.primary:disabled{background:#2a3542;color:#7d8794;cursor:default}
+  button.ghost{width:100%;padding:.7rem;background:transparent;color:#9aa2ae;
+               border:1px solid #2b333d}
+  button.mini{background:#243040;color:#cfe3ff;padding:.45rem .8rem;font-size:.85rem}
+  .bar{height:6px;background:#1b222b;border-radius:99px;overflow:hidden;margin:.9rem 0 .5rem;display:none}
+  .bar.on{display:block}
+  .bar>div{height:100%;width:0;background:#3b82f6;transition:width .15s}
+  .status{min-height:1.2rem;font-size:.85rem;color:#9aa2ae;margin:.2rem 0 0}
+  .status.err{color:#f0a4a4}
+  .linkrow{display:flex;gap:.5rem}
+  .linkrow input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
+  #qr{display:block;margin:1rem auto .3rem;width:190px;height:190px;
+      background:#fff;border-radius:10px;padding:8px}
+  .sep{height:1px;background:#232a33;margin:1.2rem 0}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">onedrop</p>
+  <div class="card">
+    <h1>Enviar un archivo</h1>
+    <p class="hint">El archivo se borra al descargarlo. Máximo {{.MaxSize}}.</p>
+
+    <label for="token">Token de API</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false"
+           placeholder="el token configurado en el servidor">
+
+    <div class="drop" id="drop">
+      <input id="file" type="file" hidden>
+      <p id="dropmsg">Arrastra un archivo aquí<br><span style="font-size:.85rem">o haz clic para elegirlo</span></p>
+      <p id="fname" hidden><strong></strong><br><span id="fsize" style="font-size:.85rem"></span></p>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="expires">Caduca</label>
+        <select id="expires">
+          <option value="1h">1 hora</option>
+          <option value="6h">6 horas</option>
+          <option value="24h" selected>24 horas</option>
+          <option value="72h">3 días</option>
+        </select>
+      </div>
+      <div>
+        <label for="maxd">Descargas</label>
+        <select id="maxd">
+          <option value="1" selected>1</option>
+          <option value="3">3</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="primary" id="go">Subir y crear enlace</button>
+    <div class="bar" id="bar"><div id="fill"></div></div>
+    <p class="status" id="status"></p>
+
+    <div id="result" hidden>
+      <div class="sep"></div>
+      <label for="url">Enlace</label>
+      <div class="linkrow">
+        <input id="url" type="text" readonly>
+        <button class="mini" id="copy">Copiar</button>
+      </div>
+      <img id="qr" alt="Código QR del enlace">
+      <p class="hint" style="text-align:center;margin:.2rem 0 1rem">
+        Solo funciona una vez: se destruye al descargar.
+      </p>
+      <button class="ghost" id="again">Enviar otro</button>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const token = $('token'), fileInput = $('file'), drop = $('drop');
+  const go = $('go'), bar = $('bar'), fill = $('fill'), status = $('status');
+  const result = $('result'), url = $('url'), qr = $('qr');
+  const MAX = {{.MaxBytes}};
+
+  let file = null, busy = false;
+
+  token.value = localStorage.getItem('onedrop_token') || '';
+  token.addEventListener('change', () => {
+    localStorage.setItem('onedrop_token', token.value.trim());
+  });
+
+  function say(msg, isErr) {
+    status.textContent = msg || '';
+    status.className = 'status' + (isErr ? ' err' : '');
+  }
+
+  function human(n) {
+    const u = ['B','KiB','MiB','GiB','TiB'];
+    let i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i ? n.toFixed(1) : n) + ' ' + u[i];
+  }
+
+  function pick(f) {
+    if (!f) return;
+    file = f;
+    $('dropmsg').hidden = true;
+    $('fname').hidden = false;
+    $('fname').querySelector('strong').textContent = f.name;
+    $('fsize').textContent = human(f.size);
+    say('');
+    result.hidden = true;
+    if (f.size > MAX) say('Ese archivo supera el máximo del servidor (' + human(MAX) + ').', true);
+  }
+
+  drop.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => pick(fileInput.files[0]));
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.add('over');
+  }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.remove('over');
+  }));
+  drop.addEventListener('drop', e => pick(e.dataTransfer.files[0]));
+
+  function headers(extra) {
+    const h = { 'X-Api-Token': token.value.trim() };
+    return Object.assign(h, extra || {});
+  }
+
+  async function json(url, body) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error(await textError(r));
+    return r.json();
+  }
+
+  async function textError(r) {
+    try {
+      const d = await r.json();
+      if (d && d.error) return d.error;
+    } catch (_) {}
+    return r.status + ' ' + r.statusText;
+  }
+
+  function putPart(id, n, blob, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', '/api/shipments/' + id + '/parts/' + n);
+      xhr.setRequestHeader('X-Api-Token', token.value.trim());
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
+      xhr.onload = () => xhr.status === 204 ? resolve() :
+        reject(new Error('trozo ' + n + ': ' + xhr.status + ' ' + (xhr.responseText || '').slice(0, 120)));
+      xhr.onerror = () => reject(new Error('fallo de red en el trozo ' + n));
+      xhr.send(blob);
+    });
+  }
+
+  function setBusy(v) {
+    busy = v;
+    go.disabled = v;
+    go.textContent = v ? 'Subiendo…' : 'Subir y crear enlace';
+  }
+
+  go.addEventListener('click', async () => {
+    if (busy) return;
+    if (!token.value.trim()) return say('Falta el token de API.', true);
+    if (!file) return say('Elige un archivo primero.', true);
+    if (file.size > MAX) return say('El archivo supera el máximo del servidor.', true);
+
+    setBusy(true); say(''); result.hidden = true;
+    bar.classList.add('on'); fill.style.width = '0%';
+
+    const t0 = performance.now();
+    try {
+      const c = await json('/api/shipments', {
+        filename: file.name,
+        size: file.size,
+        expires_in: $('expires').value,
+        max_downloads: Number($('maxd').value),
+      });
+
+      let done = 0;
+      for (let n = 1; n <= c.parts; n++) {
+        const start = (n - 1) * c.part_size;
+        const blob = file.slice(start, Math.min(start + c.part_size, file.size));
+        await putPart(c.id, n, blob, loaded => {
+          const total = done + loaded;
+          const pct = Math.min(100, total / file.size * 100);
+          fill.style.width = pct.toFixed(1) + '%';
+          const secs = (performance.now() - t0) / 1000;
+          const rate = total / Math.max(secs, .2);
+          say(pct.toFixed(0) + '% · ' + human(total) + ' de ' + human(file.size) +
+              ' · ' + human(rate) + '/s');
+        });
+        done += blob.size;
+      }
+
+      await json('/api/shipments/' + c.id + '/complete', {});
+      fill.style.width = '100%';
+      show(c.url);
+      say('Listo. El enlace se destruye al descargar.');
+    } catch (e) {
+      say(e.message, true);
+      fill.style.width = '0%';
+    } finally {
+      setBusy(false);
+      setTimeout(() => bar.classList.remove('on'), 800);
+    }
+  });
+
+  function show(link) {
+    url.value = link;
+    qr.src = '/qr?d=' + encodeURIComponent(link);
+    result.hidden = false;
+    url.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url.value);
+      $('copy').textContent = '¡Copiado!';
+      setTimeout(() => $('copy').textContent = 'Copiar', 1500);
+    } catch (_) {
+      url.select(); document.execCommand('copy');
+    }
+  });
+
+  $('again').addEventListener('click', () => {
+    file = null; fileInput.value = '';
+    result.hidden = true;
+    $('dropmsg').hidden = false;
+    $('fname').hidden = true;
+    say('');
+  });
+})();
+</script>
+</body>
+</html>

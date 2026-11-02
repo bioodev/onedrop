@@ -28,6 +28,7 @@ type Server struct {
 type Client struct {
 	Server string
 	Token  string
+	Basic  string // usuario:clave del basic auth del proxy (opcional)
 }
 
 // Load lee la configuración del servidor desde el entorno.
@@ -76,6 +77,7 @@ func LoadClient() Client {
 	return Client{
 		Server: strings.TrimRight(os.Getenv("ONEDROP_SERVER"), "/"),
 		Token:  os.Getenv("ONEDROP_TOKEN"),
+		Basic:  os.Getenv("ONEDROP_BASIC_AUTH"),
 	}
 }
 

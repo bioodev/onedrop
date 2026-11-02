@@ -68,7 +68,7 @@ func Send(args []string) error {
 	}
 
 	base := strings.TrimRight(*server, "/")
-	client := &http.Client{}
+	d := newDoer(*token, cfg.Basic)
 
 	// 1) crear el envío
 	body, _ := json.Marshal(createRequest{
@@ -78,7 +78,7 @@ func Send(args []string) error {
 		MaxDownloads: *maxDownloads,
 	})
 	var created createResponse
-	if err := doJSON(client, http.MethodPost, base+"/api/shipments", *token, body, &created); err != nil {
+	if err := doJSON(d, http.MethodPost, base+"/api/shipments", body, &created); err != nil {
 		return fmt.Errorf("creando envío: %w", err)
 	}
 
@@ -114,7 +114,7 @@ func Send(args []string) error {
 		req.Header.Set("Authorization", "Bearer "+*token)
 		req.Header.Set("Content-Type", "application/octet-stream")
 
-		resp, err := client.Do(req)
+		resp, err := d.do(req)
 		if err != nil {
 			prog.finish()
 			return fmt.Errorf("subiendo trozo %d/%d: %w", n, created.Parts, err)
@@ -129,8 +129,8 @@ func Send(args []string) error {
 	prog.finish()
 
 	// 3) cerrar el envío
-	if err := doJSON(client, http.MethodPost, base+"/api/shipments/"+created.ID+"/complete",
-		*token, []byte("{}"), nil); err != nil {
+	if err := doJSON(d, http.MethodPost, base+"/api/shipments/"+created.ID+"/complete",
+		[]byte("{}"), nil); err != nil {
 		return fmt.Errorf("cerrando envío: %w", err)
 	}
 
@@ -139,15 +139,14 @@ func Send(args []string) error {
 }
 
 // doJSON hace una petición con token y decodifica la respuesta si hace falta.
-func doJSON(client *http.Client, method, url, token string, body []byte, out any) error {
+func doJSON(d *doer, method, url string, body []byte, out any) error {
 	req, err := http.NewRequest(method, url, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := client.Do(req)
+	resp, err := d.do(req)
 	if err != nil {
 		return err
 	}

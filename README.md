@@ -10,17 +10,22 @@ No es un gestor de secretos: si necesitas cifrado de extremo a extremo, usa
 
 ## Estado
 
-v0 funcional: servidor, CLI, caducidad, borrado al primer uso y barrido de
-restos. Almacenamiento local; el backend S3 (Garage) entra detrás de la misma
-interfaz `blob.Blob` sin tocar la API.
+v0 funcional: servidor, CLI, interfaz web de subida con progreso y QR,
+caducidad, borrado al primer uso y barrido de restos. Almacenamiento local; el
+backend S3 (Garage) entra detrás de la misma interfaz `blob.Blob` sin tocar la
+API.
 
 ## Cómo funciona
 
 ```
-enviar:  CLI --PUT por trozos--> servidor --> ./data/blobs/objects/<id>
-                                    |
+enviar:  CLI o web --PUT por trozos--> servidor --> ./data/blobs/objects/<id>
+                                        |
 recibir: navegador --POST /d/token--> servidor --stream--> y borra
 ```
+
+- La portada (`/`) es la interfaz de subida: arrastras el archivo, pegas el
+  token de API una vez (queda en `localStorage`), ves el progreso y obtienes el
+  enlace con QR para pasarlo al móvil.
 
 - La subida va **por trozos** (32 MiB por defecto) para atravesar proxies con
   límite de tamaño de petición, como Cloudflare (100 MB por request).
@@ -90,7 +95,38 @@ POST   /d/{token}                        descarga y destruye
 GET    /healthz
 ```
 
-Todas las rutas `/api/*` piden `Authorization: Bearer $ONEDROP_TOKEN`.
+Todas las rutas `/api/*` aceptan el token en `Authorization: Bearer <token>` o
+en `X-Api-Token: <token>`. La segunda existe para convivir con el basic auth de
+un proxy: el navegador reserva `Authorization` para sus propias credenciales.
+
+`GET /qr?d=<url>` devuelve el PNG del código QR de un enlace.
+
+## Basic auth del proxy (opcional)
+
+El `docker-compose.yml` trae el middleware declarado, pero **no aplicado**:
+
+```yaml
+- traefik.http.middlewares.onedrop-auth.basicauth.users=${ONEDROP_BASIC_AUTH:-}
+```
+
+Para activarlo:
+
+```bash
+htpasswd -nbB usuario 'clave'        # usuario:$2y$05$...
+```
+
+1. En Dokploy, variable `ONEDROP_BASIC_AUTH` con el resultado **entre comillas
+   simples** (`ONEDROP_BASIC_AUTH='usuario:$2y$05$...'`). Sin las comillas,
+   Compose interpreta `$2y$05` como interpolación y te deja el hash truncado.
+2. En el dominio, campo *Middlewares*: `onedrop-auth@docker`.
+3. Redeploy.
+
+Si el CLI tiene que atravesar ese basic auth, exporta
+`ONEDROP_BASIC_AUTH="usuario:clave"` (en claro, no el hash).
+
+Ojo: el middleware protege **todo el host**, incluidos `/s/` y `/d/`. Quien
+reciba un enlace también necesitará esas credenciales. Si quieres compartir
+fuera del equipo, no lo actives o habrá que separar los routers.
 
 ## Despliegue
 

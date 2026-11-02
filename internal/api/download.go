@@ -118,7 +118,14 @@ func (s *Server) cleanup(r *http.Request, sh store.Shipment) {
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = io.WriteString(w, indexHTML)
+	w.Header().Set("Cache-Control", "no-store")
+	err := s.tmpl.ExecuteTemplate(w, "index.html", map[string]any{
+		"MaxSize":  HumanSize(s.cfg.MaxSize),
+		"MaxBytes": s.cfg.MaxSize,
+	})
+	if err != nil {
+		s.log.Error("renderizando portada", "err", err)
+	}
 }
 
 func expiresIn(t, now time.Time) string {
@@ -134,30 +141,3 @@ func expiresIn(t, now time.Time) string {
 		return fmt.Sprintf("%d días", int(d.Hours()/24))
 	}
 }
-
-const indexHTML = `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>onedrop</title>
-<style>
-  html{color-scheme:light dark}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;
-       font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-       background:#0d0f12;color:#e8eaed}
-  main{max-width:34rem;padding:2rem}
-  h1{font-size:1.4rem;letter-spacing:-.01em;margin:0 0 .25rem}
-  p{color:#a7adb8;margin:.5rem 0}
-  code{background:#1a1e24;padding:.15rem .4rem;border-radius:.3rem;color:#cfe3ff}
-</style>
-</head>
-<body>
-<main>
-  <h1>onedrop</h1>
-  <p>Servicio interno de envío de archivos de un solo uso.</p>
-  <p>Para enviar: <code>onedrop send archivo.zip</code></p>
-</main>
-</body>
-</html>`

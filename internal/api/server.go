@@ -54,6 +54,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /s/{token}", s.handlePage)
 	mux.HandleFunc("POST /d/{token}", s.handleDownload)
+	mux.HandleFunc("GET /qr", s.handleQR)
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 
 	return s.recoverer(s.logger(mux))
@@ -64,7 +65,12 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 	want := []byte(s.cfg.Token)
 	return func(w http.ResponseWriter, r *http.Request) {
-		got := []byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+		// X-Api-Token permite convivir con el basic auth de Traefik, que usa
+		// la cabecera Authorization.
+		got := []byte(r.Header.Get("X-Api-Token"))
+		if len(got) == 0 {
+			got = []byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+		}
 		if subtle.ConstantTimeCompare(got, want) != 1 {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="onedrop"`)
 			s.fail(w, http.StatusUnauthorized, "token inválido")
