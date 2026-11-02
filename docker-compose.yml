@@ -2,16 +2,20 @@ services:
   onedrop:
     build: .
     restart: unless-stopped
-    ports:
-      - "8080:8080"
     environment:
-      ONEDROP_TOKEN: ${ONEDROP_TOKEN:?define ONEDROP_TOKEN en .env}
-      ONEDROP_BASE_URL: ${ONEDROP_BASE_URL:-http://localhost:8080}
+      ONEDROP_TOKEN: ${ONEDROP_TOKEN:?define ONEDROP_TOKEN en el entorno de Dokploy}
+      ONEDROP_BASE_URL: ${ONEDROP_BASE_URL:?define ONEDROP_BASE_URL en el entorno de Dokploy}
       ONEDROP_TTL: ${ONEDROP_TTL:-24h}
-      ONEDROP_MAX_SIZE: ${ONEDROP_MAX_SIZE:-10GiB}
+      ONEDROP_MAX_SIZE: ${ONEDROP_MAX_SIZE:-2GiB}
       ONEDROP_PART_SIZE: ${ONEDROP_PART_SIZE:-32MiB}
     volumes:
       - onedrop-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   onedrop-data:
