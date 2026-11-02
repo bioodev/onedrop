@@ -1,0 +1,17 @@
+services:
+  onedrop:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ONEDROP_TOKEN: ${ONEDROP_TOKEN:?define ONEDROP_TOKEN en .env}
+      ONEDROP_BASE_URL: ${ONEDROP_BASE_URL:-http://localhost:8080}
+      ONEDROP_TTL: ${ONEDROP_TTL:-24h}
+      ONEDROP_MAX_SIZE: ${ONEDROP_MAX_SIZE:-10GiB}
+      ONEDROP_PART_SIZE: ${ONEDROP_PART_SIZE:-32MiB}
+    volumes:
+      - onedrop-data:/data
+
+volumes:
+  onedrop-data:
