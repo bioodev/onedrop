@@ -22,6 +22,20 @@ type Server struct {
 	MaxSize    int64
 	DefaultTTL time.Duration
 	MaxTTL     time.Duration
+
+	// Almacenamiento: "local" (por defecto) o "s3".
+	Storage string
+	S3      S3Config
+}
+
+// S3Config configura un backend compatible con S3 (Garage, MinIO, R2...).
+type S3Config struct {
+	Endpoint  string
+	Bucket    string
+	AccessKey string
+	SecretKey string
+	Region    string
+	PathStyle bool
 }
 
 // Client es la configuración del cliente (send/get).
@@ -44,6 +58,26 @@ func Load() (Server, error) {
 		MaxTTL:     7 * 24 * time.Hour,
 	}
 	c.DBPath = envOr("ONEDROP_DB", filepath.Join(c.DataDir, "onedrop.db"))
+
+	c.Storage = strings.ToLower(envOr("ONEDROP_STORAGE", "local"))
+	switch c.Storage {
+	case "local":
+	case "s3":
+		c.S3 = S3Config{
+			Endpoint:  strings.TrimRight(os.Getenv("ONEDROP_S3_ENDPOINT"), "/"),
+			Bucket:    os.Getenv("ONEDROP_S3_BUCKET"),
+			AccessKey: os.Getenv("ONEDROP_S3_ACCESS_KEY"),
+			SecretKey: os.Getenv("ONEDROP_S3_SECRET_KEY"),
+			Region:    envOr("ONEDROP_S3_REGION", "garage"),
+			PathStyle: envOr("ONEDROP_S3_PATH_STYLE", "true") != "false",
+		}
+		if c.S3.Endpoint == "" || c.S3.Bucket == "" ||
+			c.S3.AccessKey == "" || c.S3.SecretKey == "" {
+			return c, errors.New("con ONEDROP_STORAGE=s3 hacen falta ONEDROP_S3_ENDPOINT, ONEDROP_S3_BUCKET, ONEDROP_S3_ACCESS_KEY y ONEDROP_S3_SECRET_KEY")
+		}
+	default:
+		return c, fmt.Errorf("ONEDROP_STORAGE=%q no válido (local|s3)", c.Storage)
+	}
 
 	var err error
 	if c.PartSize, err = sizeEnv("ONEDROP_PART_SIZE", c.PartSize); err != nil {

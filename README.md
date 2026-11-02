@@ -11,9 +11,8 @@ No es un gestor de secretos: si necesitas cifrado de extremo a extremo, usa
 ## Estado
 
 v0 funcional: servidor, CLI, interfaz web de subida con progreso y QR,
-caducidad, borrado al primer uso y barrido de restos. Almacenamiento local; el
-backend S3 (Garage) entra detrás de la misma interfaz `blob.Blob` sin tocar la
-API.
+caducidad, borrado al primer uso y barrido de restos. Almacenamiento local o
+compatible con S3 (Garage, MinIO, R2), elegible por entorno.
 
 ## Cómo funciona
 
@@ -62,6 +61,39 @@ export ONEDROP_BASE_URL="https://drop.midominio"
 | `ONEDROP_MAX_SIZE` | `10GiB` | Tamaño máximo por archivo |
 | `ONEDROP_TTL` | `24h` | Caducidad por defecto |
 | `ONEDROP_MAX_TTL` | `168h` | Caducidad máxima aceptada |
+| `ONEDROP_STORAGE` | `local` | `local` o `s3` |
+| `ONEDROP_S3_ENDPOINT` | — | ej: `http://garage:3900` |
+| `ONEDROP_S3_BUCKET` | — | bucket donde se guardan los objetos |
+| `ONEDROP_S3_ACCESS_KEY` | — | access key |
+| `ONEDROP_S3_SECRET_KEY` | — | secret key |
+| `ONEDROP_S3_REGION` | `garage` | región (Garage ignora el valor) |
+| `ONEDROP_S3_PATH_STYLE` | `true` | path-style; necesario en Garage/MinIO |
+
+## Almacenamiento en Garage
+
+Con `ONEDROP_STORAGE=s3` los archivos van al bucket y el volumen de Docker solo
+guarda SQLite (unos KB). En un Garage de la misma red de Docker:
+
+```bash
+garage bucket create onedrop
+garage key create onedrop-app
+garage bucket allow --read --write onedrop --key <id-de-la-key>
+```
+
+Y en el entorno:
+
+```env
+ONEDROP_STORAGE=s3
+ONEDROP_S3_ENDPOINT=http://garage:3900
+ONEDROP_S3_BUCKET=onedrop
+ONEDROP_S3_ACCESS_KEY=...
+ONEDROP_S3_SECRET_KEY=...
+```
+
+Cada subida usa multipart real: los trozos son partes de S3 y el
+`CompleteMultipartUpload` se hace con los ETag que devuelve `ListParts`. Si el
+proceso se reinicia a mitad, la subida se recupera listando los multipart en
+curso. El barrido aborta los multipart huérfanos al borrar un envío caducado.
 
 ## Cliente
 
@@ -159,10 +191,10 @@ necesita nada más: un contenedor, un volumen y un dominio.
 
 ## Siguiente
 
-1. Backend `blob/s3` para Garage (multipart real, misma interfaz).
-2. Reanudación de subidas (`GET /api/shipments/{id}` con trozos recibidos).
-3. Interfaz web para subir, con progreso y QR del enlace.
-4. `onedrop ls` / `onedrop rm` para gestionar envíos propios.
+1. Reanudación de subidas (`GET /api/shipments/{id}` con trozos recibidos).
+2. `onedrop ls` / `onedrop rm` para gestionar envíos propios.
+3. Modo `direct` con URLs prefirmadas para no pasar los bytes por la app.
+4. Cuotas por usuario y limpieza automática de envíos viejos en el bucket.
 
 ## Licencia
 

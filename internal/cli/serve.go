@@ -28,6 +28,7 @@ func Serve(version string, args []string) error {
 	applyServeFlags(&cfg, args)
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	log.Info("almacenamiento", "tipo", cfg.Storage)
 
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return fmt.Errorf("creando directorio de datos: %w", err)
@@ -38,9 +39,9 @@ func Serve(version string, args []string) error {
 	}
 	defer st.Close()
 
-	bl, err := blob.NewLocal(filepath.Join(cfg.DataDir, "blobs"))
+	bl, err := newBlob(cfg, log)
 	if err != nil {
-		return fmt.Errorf("preparando almacenamiento: %w", err)
+		return err
 	}
 
 	srv, err := api.New(cfg, st, bl, log)
@@ -85,6 +86,34 @@ func Serve(version string, args []string) error {
 		defer cancel()
 		return httpSrv.Shutdown(shutdownCtx)
 	}
+}
+
+// newBlob elige el backend de almacenamiento según la configuración.
+func newBlob(cfg config.Server, log *slog.Logger) (blob.Blob, error) {
+	if cfg.Storage != "s3" {
+		bl, err := blob.NewLocal(filepath.Join(cfg.DataDir, "blobs"))
+		if err != nil {
+			return nil, fmt.Errorf("preparando almacenamiento local: %w", err)
+		}
+		return bl, nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	bl, err := blob.NewS3(ctx, blob.S3Config{
+		Endpoint:  cfg.S3.Endpoint,
+		Bucket:    cfg.S3.Bucket,
+		AccessKey: cfg.S3.AccessKey,
+		SecretKey: cfg.S3.SecretKey,
+		Region:    cfg.S3.Region,
+		PathStyle: cfg.S3.PathStyle,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("conectando con S3: %w", err)
+	}
+	log.Info("s3 conectado", "endpoint", cfg.S3.Endpoint, "bucket", cfg.S3.Bucket)
+	return bl, nil
 }
 
 // janitor borra envíos caducados y restos de descargas fallidas.
