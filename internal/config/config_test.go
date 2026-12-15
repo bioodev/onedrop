@@ -2,6 +2,69 @@ package config
 
 import "testing"
 
+func TestLoadErrores(t *testing.T) {
+	base := map[string]string{
+		"ONEDROP_TOKEN":         "token-compartido",
+		"ONEDROP_STORAGE":       "local",
+		"ONEDROP_S3_ENDPOINT":   "",
+		"ONEDROP_S3_BUCKET":     "",
+		"ONEDROP_S3_ACCESS_KEY": "",
+		"ONEDROP_S3_SECRET_KEY": "",
+		"ONEDROP_PART_SIZE":     "32MiB",
+		"ONEDROP_MAX_SIZE":      "10GiB",
+		"ONEDROP_TTL":           "24h",
+		"ONEDROP_MAX_TTL":       "168h",
+	}
+
+	casos := []struct {
+		nombre string
+		env    map[string]string
+	}{
+		{
+			nombre: "token vacío",
+			env:    map[string]string{"ONEDROP_TOKEN": ""},
+		},
+		{
+			nombre: "storage desconocido",
+			env:    map[string]string{"ONEDROP_STORAGE": "bogus"},
+		},
+		{
+			nombre: "s3 sin variables",
+			env:    map[string]string{"ONEDROP_STORAGE": "s3"},
+		},
+		{
+			nombre: "part size demasiado pequeño",
+			env:    map[string]string{"ONEDROP_PART_SIZE": "1"},
+		},
+		{
+			nombre: "max size menor que part size",
+			env: map[string]string{
+				"ONEDROP_PART_SIZE": "8MiB",
+				"ONEDROP_MAX_SIZE":  "1MiB",
+			},
+		},
+		{
+			nombre: "ttl cero",
+			env:    map[string]string{"ONEDROP_TTL": "0s"},
+		},
+	}
+
+	for _, caso := range casos {
+		t.Run(caso.nombre, func(t *testing.T) {
+			for k, v := range base {
+				t.Setenv(k, v)
+			}
+			for k, v := range caso.env {
+				t.Setenv(k, v)
+			}
+
+			if _, err := Load(); err == nil {
+				t.Fatal("Load() debería devolver error")
+			}
+		})
+	}
+}
+
 func TestParseSize(t *testing.T) {
 	casos := []struct {
 		in   string
