@@ -21,7 +21,7 @@ type pageData struct {
 	Token    string
 	Gone     bool
 	Message  string
-	MaxDown  int
+	Left     int
 }
 
 // handlePage muestra la página de descarga sin consumir el envío. Se separa
@@ -44,7 +44,7 @@ func (s *Server) handlePage(w http.ResponseWriter, r *http.Request) {
 		Size:     HumanSize(sh.Size),
 		Expires:  expiresIn(sh.ExpiresAt, s.now()),
 		Token:    token,
-		MaxDown:  sh.MaxDownloads,
+		Left:     sh.MaxDownloads - sh.Downloads,
 	})
 }
 
@@ -102,6 +102,10 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 // cleanup borra el archivo y deja una lápida. Si algo falla, el barrido
 // periódico vuelve a intentarlo al ver el estado consumed.
 func (s *Server) cleanup(r *http.Request, sh store.Shipment) {
+	// Con descargas pendientes el archivo se conserva.
+	if sh.State != store.StateConsumed {
+		return
+	}
 	// El contexto de la petición ya está cancelado cuando el cliente termina
 	// de leer; el borrado debe completarse igualmente.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)

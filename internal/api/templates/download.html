@@ -39,11 +39,11 @@
     <p class="gone">{{.Message}}</p>
   {{else}}
     <h1>{{.Filename}}</h1>
-    <p class="meta"><span>{{.Size}}</span><span>caduca en {{.Expires}}</span><span>{{.MaxDown}} descarga</span></p>
+    <p class="meta"><span>{{.Size}}</span><span>caduca en {{.Expires}}</span><span>{{if eq .Left 1}}queda 1 descarga{{else}}quedan {{.Left}} descargas{{end}}</span></p>
     <form method="post" action="/d/{{.Token}}">
-      <button type="submit">Descargar y borrar</button>
+      <button type="submit">{{if eq .Left 1}}Descargar y borrar{{else}}Descargar{{end}}</button>
     </form>
-    <p class="warn">El archivo se elimina al descargarlo. <strong>Solo funciona una vez.</strong></p>
+    <p class="warn">{{if eq .Left 1}}El archivo se elimina al descargarlo. <strong>Solo funciona una vez.</strong>{{else}}El archivo se elimina con la última descarga.{{end}}</p>
   {{end}}
   </div>
 </main>

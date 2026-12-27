@@ -154,7 +154,8 @@ func (s *Store) Ready(ctx context.Context, id string) error {
 func (s *Store) Consume(ctx context.Context, tokenHash []byte, now time.Time) (Shipment, error) {
 	row := s.db.QueryRowContext(ctx, `
 		UPDATE shipments
-		SET downloads = downloads + 1, consumed_at = ?, state = ?
+		SET downloads = downloads + 1, consumed_at = ?,
+		    state = CASE WHEN downloads + 1 >= max_downloads THEN ? ELSE state END
 		WHERE token_hash = ? AND state = ? AND expires_at > ? AND downloads < max_downloads
 		RETURNING `+columns,
 		now.Unix(), StateConsumed, tokenHash, StateReady, now.Unix())
