@@ -1,0 +1,49 @@
+trama 1
+id: onedrop
+tipo: arquitectura
+titulo: onedrop
+subtitulo: Envío de archivos con enlaces que se destruyen al descargarlos
+fuente: Código de onedrop (internal/)
+icono: package-variant-closed
+autor: bioodev
+fecha: dic 2026
+
+insignia: hecho en Go | go
+insignia: licencia MIT | license
+
+zona clientes : CLIENTES
+  icono: console
+  color: 1
+zona servidor : SERVIDOR (un binario)
+  icono: package-variant-closed
+  color: 2
+zona datos : ALMACENAMIENTO
+  icono: database
+  color: 3
+
+nodo cli [clientes] CLI
+  detalle: onedrop send · get
+  icono: console
+nodo web [clientes] Navegador
+  detalle: subida con progreso y QR
+  icono: monitor
+nodo api [servidor] API y páginas
+  detalle: subida por trozos · consumo atómico
+  icono: go
+nodo sqlite [datos] SQLite
+  detalle: metadatos y hash del token
+  icono: sqlite
+nodo blob [datos] Archivos
+  detalle: disco local o S3
+  icono: package-variant-closed
+
+cli -> api
+web -> api
+api -> sqlite
+api -> blob
+
+cifra: 1 | binario | package-variant-closed
+cifra: 24 h | caducidad | calendar-month-outline
+limite: Sin cifrado en el cliente | alert-circle-outline
+limite: Sin reanudar subidas | alert-circle-outline
+limite: Un archivo por envío | alert-circle-outline

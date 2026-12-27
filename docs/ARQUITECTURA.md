@@ -61,10 +61,11 @@ parts(shipment_id, n, bytes, PRIMARY KEY (shipment_id, n))
 
 1. `GET /s/{token}` muestra la página. No consume nada.
 2. `POST /d/{token}` ejecuta un `UPDATE ... RETURNING` que incrementa
-   `downloads` y pasa a `consumed` **solo si** el envío está listo, no ha
-   caducado y quedan descargas. Si no afecta filas, 410.
-3. Se hace streaming del objeto y, al terminar, se borra el blob y se deja la
-   fila en `deleted` (lápida) para responder 410 en reintentos.
+   `downloads` **solo si** el envío está listo, no ha caducado y quedan
+   descargas; con la última pasa a `consumed`. Si no afecta filas, 410.
+3. Se hace streaming del objeto. Si era la última descarga permitida, al
+   terminar se borra el blob y se deja la fila en `deleted` (lápida) para
+   responder 410 en reintentos.
 4. El barrido purga las lápidas al día siguiente.
 
 ### Barrido

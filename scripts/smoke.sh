@@ -4,8 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/go/bin:$PATH"
 
-WORK=/tmp/opencode/onedrop-smoke
-rm -rf "$WORK"; mkdir -p "$WORK"
+WORK=$(mktemp -d)
 
 export ONEDROP_TOKEN=test-token
 export ONEDROP_ADDR=:18080

@@ -99,7 +99,7 @@
         <button class="mini" id="copy">Copiar</button>
       </div>
       <img id="qr" alt="Código QR del enlace">
-      <p class="hint" style="text-align:center;margin:.2rem 0 1rem">
+      <p class="hint" id="note" style="text-align:center;margin:.2rem 0 1rem">
         Solo funciona una vez: se destruye al descargar.
       </p>
       <button class="ghost" id="again">Enviar otro</button>
@@ -235,7 +235,11 @@
       await json('/api/shipments/' + c.id + '/complete', {});
       fill.style.width = '100%';
       show(c.url);
-      say('Listo. El enlace se destruye al descargar.');
+      const max = Number($('maxd').value);
+      $('note').textContent = max === 1
+        ? 'Solo funciona una vez: se destruye al descargar.'
+        : 'Sirve para ' + max + ' descargas y después se destruye.';
+      say('Listo.');
     } catch (e) {
       say(e.message, true);
       fill.style.width = '0%';
