@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"os"
@@ -28,8 +29,11 @@ type ejecucion struct {
 	cancel context.CancelFunc
 }
 
+// conOpciones permite ajustar lo que lanzar no cubre (terminal, imagen del QR).
+type conOpciones func(*opcionesShare)
+
 func lanzar(t *testing.T, ruta string, tam int64, ttl time.Duration, max int,
-	abrir func(context.Context, string, int) (string, <-chan struct{}, func(), error)) *ejecucion {
+	abrir func(context.Context, string, int) (string, <-chan struct{}, func(), error), ajustes ...conOpciones) *ejecucion {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
@@ -37,7 +41,7 @@ func lanzar(t *testing.T, ruta string, tam int64, ttl time.Duration, max int,
 	pr, pw := io.Pipe()
 	e := &ejecucion{salida: bufio.NewReader(pr), stderr: &bytes.Buffer{}, err: make(chan error, 1), cancel: cancel}
 	go func() {
-		err := compartir(ctx, opcionesShare{
+		o := opcionesShare{
 			ruta:         ruta,
 			nombre:       filepath.Base(ruta),
 			tamano:       tam,
@@ -47,7 +51,11 @@ func lanzar(t *testing.T, ruta string, tam int64, ttl time.Duration, max int,
 			abrirTunel:   abrir,
 			stdout:       pw,
 			stderr:       e.stderr,
-		})
+		}
+		for _, a := range ajustes {
+			a(&o)
+		}
+		err := compartir(ctx, o)
 		pw.Close()
 		e.err <- err
 	}()
@@ -308,5 +316,72 @@ func TestCompartirTunelCaido(t *testing.T) {
 	close(caido)
 	if err := <-e.err; err == nil || !strings.Contains(err.Error(), "túnel") {
 		t.Fatalf("esperaba el aviso del túnel, obtuve %v", err)
+	}
+}
+
+func TestCompartirGuardaYBorraLaImagen(t *testing.T) {
+	tmpVacio(t)
+	t.Chdir(t.TempDir())
+	os.WriteFile("onedrop-qr.png", []byte("ajeno"), 0o600)
+	ruta := filepath.Join(t.TempDir(), "a.txt")
+	os.WriteFile(ruta, []byte("x"), 0o600)
+
+	e := lanzar(t, ruta, 1, time.Hour, 1, tunelFalso, func(o *opcionesShare) { o.tty = true })
+	base, token := e.enlace(t)
+
+	f, err := os.Open("onedrop-qr-2.png")
+	if err != nil {
+		t.Fatalf("falta la imagen: %v", err)
+	}
+	img, err := png.Decode(f)
+	f.Close()
+	if err != nil || img.Bounds().Dx() < 500 {
+		t.Fatalf("imagen inválida o pequeña: %v", err)
+	}
+
+	empezarDescarga(t, base, token).Close()
+	if err := <-e.err; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(e.stderr.String(), "onedrop-qr-2.png") {
+		t.Error("la pantalla debe decir dónde está la imagen")
+	}
+	if _, err := os.Stat("onedrop-qr-2.png"); !os.IsNotExist(err) {
+		t.Error("la imagen debe borrarse al terminar")
+	}
+	if b, _ := os.ReadFile("onedrop-qr.png"); string(b) != "ajeno" {
+		t.Error("no se puede pisar un archivo existente")
+	}
+}
+
+func TestCompartirSinTerminalNoDejaImagen(t *testing.T) {
+	tmpVacio(t)
+	t.Chdir(t.TempDir())
+	ruta := filepath.Join(t.TempDir(), "a.txt")
+	os.WriteFile(ruta, []byte("x"), 0o600)
+	e := lanzar(t, ruta, 1, time.Hour, 1, tunelFalso)
+	e.enlace(t)
+	if entradas, _ := os.ReadDir("."); len(entradas) != 0 {
+		t.Error("sin terminal ni --qr no se crea ninguna imagen")
+	}
+}
+
+func TestReservarImagen(t *testing.T) {
+	dir := t.TempDir()
+	pedida := filepath.Join(dir, "mi.png")
+	if ruta, err := reservarImagen(pedida, ""); err != nil || ruta != pedida {
+		t.Fatalf("ruta pedida: %q %v", ruta, err)
+	}
+	if _, err := reservarImagen(pedida, ""); err == nil || !strings.Contains(err.Error(), "ya existe") {
+		t.Errorf("--qr no puede pisar un archivo: %v", err)
+	}
+	if os.Getuid() == 0 {
+		t.Skip("root escribe en carpetas de solo lectura")
+	}
+	soloLectura := t.TempDir()
+	os.Chmod(soloLectura, 0o500)
+	t.Chdir(soloLectura)
+	if ruta, err := reservarImagen("", dir); err != nil || filepath.Dir(ruta) != dir {
+		t.Errorf("debe usar la carpeta de respaldo: %q %v", ruta, err)
 	}
 }

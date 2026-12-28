@@ -57,7 +57,7 @@ Uso:
   onedrop version
 
 Ejemplos:
-  onedrop share informe.pdf --expires 2h
+  onedrop share informe.pdf --expires 2h --qr enviar.png
   ONEDROP_TOKEN=secreto onedrop serve
   ONEDROP_SERVER=https://drop.midominio ONEDROP_TOKEN=secreto \
     onedrop send informe.zip --expires 6h

@@ -42,6 +42,7 @@ type opcionesShare struct {
 	stdout       io.Writer
 	stderr       io.Writer
 	tty          bool
+	rutaQR       string // imagen pedida con --qr; vacía = automática
 }
 
 // Share publica un archivo local con un enlace temporal por túnel.
@@ -50,13 +51,14 @@ func Share(version string, args []string) error {
 	expires := fs.Duration("expires", time.Hour, "vida del enlace (máximo 24h)")
 	maxDownloads := fs.Int("max-downloads", 1, "descargas permitidas (1..100)")
 	yes := fs.Bool("yes", false, "descargar cloudflared sin preguntar")
+	imagenQR := fs.String("qr", "", "dónde guardar la imagen del QR (def: onedrop-qr.png en esta carpeta)")
 	fs.Usage = func() {
 		fmt.Fprintln(fs.Output(), "uso: onedrop share <archivo> [opciones]\n\nOpciones:")
 		fs.PrintDefaults()
 	}
 	pos := parseArgs(fs, args)
 	if len(pos) != 1 {
-		return errors.New("uso: onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--yes]")
+		return errors.New("uso: onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--qr imagen.png] [--yes]")
 	}
 	if *expires < ttlShareMin || *expires > ttlShareMax {
 		return fmt.Errorf("--expires debe estar entre %s y %s", ttlShareMin, ttlShareMax)
@@ -89,7 +91,8 @@ func Share(version string, args []string) error {
 		return err
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// SIGHUP: cerrar la ventana de la terminal también debe limpiar.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
 	return compartir(ctx, opcionesShare{
@@ -103,6 +106,7 @@ func Share(version string, args []string) error {
 		stdout:       os.Stdout,
 		stderr:       os.Stderr,
 		tty:          isTTY(os.Stderr),
+		rutaQR:       *imagenQR,
 	})
 }
 
@@ -114,6 +118,15 @@ func compartir(ctx context.Context, o opcionesShare) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
+
+	// La imagen se borra al salir: cuando share termina, su enlace ya no sirve.
+	var imagen string
+	if o.tty || o.rutaQR != "" {
+		if imagen, err = reservarImagen(o.rutaQR, dir); err != nil {
+			return err
+		}
+		defer os.Remove(imagen)
+	}
 
 	st, err := store.Open(filepath.Join(dir, "share.db"))
 	if err != nil {
@@ -167,7 +180,13 @@ func compartir(ctx context.Context, o opcionesShare) error {
 	}
 
 	enlace := base + "/s/" + token
-	pantalla(o, enlace)
+	if imagen != "" {
+		if err := escribirQR(imagen, enlace); err != nil {
+			fmt.Fprintln(o.stderr, "aviso: no se pudo guardar la imagen del QR:", err)
+			imagen = ""
+		}
+	}
+	pantalla(o, enlace, imagen)
 
 	caduca := time.NewTimer(o.ttl)
 	defer caduca.Stop()
@@ -231,7 +250,7 @@ func cancelado(w io.Writer) error {
 
 // pantalla escribe el enlace en stdout y lo demás en stderr, en el orden en que
 // se lee en una terminal. El QR solo aparece si hay terminal.
-func pantalla(o opcionesShare, enlace string) {
+func pantalla(o opcionesShare, enlace, imagen string) {
 	w := o.stderr
 	if o.tty {
 		fmt.Fprint(w, "\n  💧 onedrop\n\n")
@@ -247,6 +266,10 @@ func pantalla(o opcionesShare, enlace string) {
 		if q, err := qrTerminal(enlace); err == nil {
 			fmt.Fprintf(w, "\n%s", q)
 		}
+	}
+	if imagen != "" {
+		fmt.Fprintln(w, "\n  Envía el enlace o esta imagen (se borra al terminar):")
+		fmt.Fprintf(w, "  %s\n", imagen)
 	}
 	fmt.Fprintln(w, "\n  Deja esta ventana abierta: el archivo sale de tu equipo.")
 	fmt.Fprintln(w, "  El tráfico pasa por Cloudflare. Ctrl+C cancela el enlace.")
