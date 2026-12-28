@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="onedrop: Un enlace. Una descarga. Nada más.">
+  <rect width="1280" height="320" fill="#06171d"/>
+  <mask id="uno"><rect width="64" height="64" fill="#fff"/><path d="M26 37l7-6v20" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask>
+  <g transform="translate(160 88) scale(2.8)">
+    <path fill="#5ad1cf" mask="url(#uno)" d="M32 4C32 4 11 27 11 40a21 21 0 0 0 42 0C53 27 32 4 32 4Z"/>
+  </g>
+  <text x="400" y="180" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif" font-size="96" font-weight="700" fill="#e4f0f1" letter-spacing="-2">onedrop</text>
+  <text x="402" y="238" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif" font-size="32" fill="#93adb4">Un enlace. Una descarga. Nada más.</text>
+</svg>

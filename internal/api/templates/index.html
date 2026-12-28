@@ -5,104 +5,116 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="{{template "favicon"}}">
 <title>onedrop</title>
 <style>
-  :root{color-scheme:light dark}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;
-       font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
-       background:#0d0f12;color:#e8eaed;padding:1.5rem}
-  main{width:100%;max-width:34rem}
-  .brand{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;
-         color:#6f7683;margin:0 0 1.25rem}
-  .card{background:#14181e;border:1px solid #232a33;border-radius:14px;padding:1.6rem}
-  h1{font-size:1.15rem;margin:0 0 .2rem;font-weight:600;letter-spacing:-.01em}
-  .hint{margin:0 0 1.2rem;color:#8a919d;font-size:.85rem}
-  label{display:block;font-size:.78rem;color:#8a919d;margin:0 0 .35rem;
-        text-transform:uppercase;letter-spacing:.08em}
+{{template "estilos"}}
+  h1{margin-bottom:.3rem}
+  label{display:block;font-size:.85rem;color:var(--suave);margin:0 0 .4rem}
   input[type=password],input[type=text],select{
-    width:100%;padding:.6rem .7rem;border-radius:8px;border:1px solid #2b333d;
-    background:#0f1318;color:#e8eaed;font:inherit;font-size:.95rem}
-  input:focus,select:focus{outline:2px solid #2f6fce;outline-offset:1px}
-  .drop{margin:1.1rem 0;padding:1.4rem 1rem;border:1.5px dashed #2f3a46;border-radius:10px;
-        text-align:center;color:#9aa2ae;transition:border-color .15s,background .15s;cursor:pointer}
-  .drop.over{border-color:#3b82f6;background:#101a28}
-  .drop p{margin:.2rem 0}
-  .drop strong{color:#e8eaed;font-weight:600;word-break:break-all}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:1.1rem}
-  button{font:inherit;cursor:pointer;border-radius:8px;border:0}
-  button.primary{width:100%;padding:.8rem;background:#3b82f6;color:#fff;font-weight:600}
-  button.primary:hover{background:#2f74e0}
-  button.primary:disabled{background:#2a3542;color:#7d8794;cursor:default}
-  button.ghost{width:100%;padding:.7rem;background:transparent;color:#9aa2ae;
-               border:1px solid #2b333d}
-  button.mini{background:#243040;color:#cfe3ff;padding:.45rem .8rem;font-size:.85rem}
-  .bar{height:6px;background:#1b222b;border-radius:99px;overflow:hidden;margin:.9rem 0 .5rem;display:none}
+    width:100%;min-width:0;padding:.7rem .8rem;border-radius:10px;
+    border:1px solid var(--borde);background:var(--fondo);color:var(--texto);
+    font:inherit;font-size:.95rem;
+  }
+  input:focus-visible,select:focus-visible{outline-offset:1px}
+  details.token{margin:1.1rem 0 0}
+  details.token summary{
+    cursor:pointer;color:var(--suave);font-size:.9rem;list-style:none;
+    display:inline-flex;align-items:center;gap:.5rem;padding:.2rem 0;
+  }
+  details.token summary::-webkit-details-marker{display:none}
+  details.token summary::before{
+    content:"";width:.45rem;height:.45rem;border-right:2px solid currentColor;
+    border-bottom:2px solid currentColor;transform:rotate(-45deg);
+  }
+  details.token[open] summary::before{transform:rotate(45deg)}
+  details.token>input,details.token>label{margin-top:.7rem}
+  .drop{
+    margin:1.3rem 0;padding:1.5rem 1rem;min-height:8.5rem;
+    display:grid;place-items:center;text-align:center;
+    border:2px dashed var(--borde);border-radius:16px;cursor:pointer;
+    background:var(--panel);color:var(--suave);
+  }
+  .drop:hover{border-color:var(--suave)}
+  .drop.over{border-style:solid;border-color:var(--agua)}
+  .drop p{margin:0}
+  .drop strong{display:block;color:var(--texto);font-weight:600;word-break:break-all;margin-bottom:.2rem}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem;margin-bottom:1.2rem}
+  .row label{margin-bottom:.35rem}
+  .boton-principal{width:100%;padding:.9rem 1rem;background:var(--agua);color:var(--sobre-agua);font-weight:600}
+  .bar{height:6px;background:var(--borde);border-radius:99px;overflow:hidden;margin:1rem 0 .4rem;display:none}
   .bar.on{display:block}
-  .bar>div{height:100%;width:0;background:#3b82f6;transition:width .15s}
-  .status{min-height:1.2rem;font-size:.85rem;color:#9aa2ae;margin:.2rem 0 0}
-  .status.err{color:#f0a4a4}
-  .linkrow{display:flex;gap:.5rem}
-  .linkrow input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
-  #qr{display:block;margin:1rem auto .3rem;width:190px;height:190px;
-      background:#fff;border-radius:10px;padding:8px}
-  .sep{height:1px;background:#232a33;margin:1.2rem 0}
-  [hidden]{display:none !important}
+  .bar>div{height:100%;width:0;background:var(--agua)}
+  @media (prefers-reduced-motion: no-preference){
+    .drop,.drop.over{transition:border-color .15s,background-color .15s}
+    .bar>div{transition:width .15s}
+  }
+  .status{min-height:1.4rem;font-size:.9rem;color:var(--suave);margin:.4rem 0 0}
+  .status.err{color:var(--aviso)}
+  .linkrow{display:flex;flex-wrap:wrap;gap:.5rem}
+  .linkrow input{flex:1 1 12rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}
+  .mini{background:var(--fondo);color:var(--texto);border:1px solid var(--borde);padding:.6rem .9rem;font-size:.9rem;font-weight:600}
+  .boton-secundario{width:100%;padding:.7rem;background:transparent;color:var(--suave);border:1px solid var(--borde);margin-top:1rem}
+  #qr{display:block;margin:1.2rem auto .4rem;width:12rem;height:12rem;background:#ffffff;border-radius:12px;padding:.6rem}
+  .nota{margin:.2rem 0 0;text-align:center;font-size:.88rem;color:var(--suave)}
 </style>
 </head>
 <body>
-<main>
-  <p class="brand">onedrop</p>
-  <div class="card">
-    <h1>Enviar un archivo</h1>
-    <p class="hint">El archivo se borra al descargarlo. Máximo {{.MaxSize}}.</p>
+<main class="pagina">
+  <header class="marca">{{template "logo"}}<span>onedrop</span></header>
+  <div class="panel">
+    <div id="formulario">
+      <h1>Sube un archivo.</h1>
+      <p class="suave">El enlace muere al descargarlo. Máximo {{.MaxSize}}.</p>
 
-    <label for="token">Token de API</label>
-    <input id="token" type="password" autocomplete="off" spellcheck="false"
-           placeholder="el token configurado en el servidor">
+      <details class="token" id="tokenbox">
+        <summary>Token de acceso</summary>
+        <label for="token">Token de API</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false"
+               placeholder="el token configurado en el servidor">
+      </details>
 
-    <div class="drop" id="drop">
-      <input id="file" type="file" hidden>
-      <p id="dropmsg">Arrastra un archivo aquí<br><span style="font-size:.85rem">o haz clic para elegirlo</span></p>
-      <p id="fname" hidden><strong></strong><br><span id="fsize" style="font-size:.85rem"></span></p>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropmsg">
+        <input id="file" type="file" hidden>
+        <p id="dropmsg">Arrastra un archivo aquí<br><span class="suave">o haz clic para elegirlo</span></p>
+        <p id="fname" hidden><strong></strong><span id="fsize"></span></p>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="expires">Caduca</label>
+          <select id="expires">
+            <option value="1h">1 hora</option>
+            <option value="6h">6 horas</option>
+            <option value="24h" selected>24 horas</option>
+            <option value="72h">3 días</option>
+          </select>
+        </div>
+        <div>
+          <label for="maxd">Descargas</label>
+          <select id="maxd">
+            <option value="1" selected>1</option>
+            <option value="3">3</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="boton-principal" id="go">Subir y crear enlace</button>
+      <div class="bar" id="bar"><div id="fill"></div></div>
     </div>
 
-    <div class="row">
-      <div>
-        <label for="expires">Caduca</label>
-        <select id="expires">
-          <option value="1h">1 hora</option>
-          <option value="6h">6 horas</option>
-          <option value="24h" selected>24 horas</option>
-          <option value="72h">3 días</option>
-        </select>
-      </div>
-      <div>
-        <label for="maxd">Descargas</label>
-        <select id="maxd">
-          <option value="1" selected>1</option>
-          <option value="3">3</option>
-          <option value="5">5</option>
-        </select>
-      </div>
-    </div>
-
-    <button class="primary" id="go">Subir y crear enlace</button>
-    <div class="bar" id="bar"><div id="fill"></div></div>
-    <p class="status" id="status"></p>
+    <p class="status" id="status" aria-live="polite"></p>
 
     <div id="result" hidden>
-      <div class="sep"></div>
       <label for="url">Enlace</label>
       <div class="linkrow">
         <input id="url" type="text" readonly>
         <button class="mini" id="copy">Copiar</button>
       </div>
       <img id="qr" alt="Código QR del enlace">
-      <p class="hint" id="note" style="text-align:center;margin:.2rem 0 1rem">
-        Solo funciona una vez: se destruye al descargar.
-      </p>
-      <button class="ghost" id="again">Enviar otro</button>
+      <p class="nota" id="note">Solo funciona una vez: se destruye al descargar.</p>
+      <button class="boton-secundario" id="again">Enviar otro</button>
     </div>
   </div>
 </main>
@@ -117,6 +129,7 @@
   let file = null, busy = false;
 
   token.value = localStorage.getItem('onedrop_token') || '';
+  $('tokenbox').open = !token.value;
   token.addEventListener('change', () => {
     localStorage.setItem('onedrop_token', token.value.trim());
   });
@@ -146,6 +159,12 @@
   }
 
   drop.addEventListener('click', () => fileInput.click());
+  drop.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
   fileInput.addEventListener('change', () => pick(fileInput.files[0]));
   ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => {
     e.preventDefault(); drop.classList.add('over');
@@ -239,7 +258,7 @@
       $('note').textContent = max === 1
         ? 'Solo funciona una vez: se destruye al descargar.'
         : 'Sirve para ' + max + ' descargas y después se destruye.';
-      say('Listo.');
+      say('Listo. Comparte este enlace:');
     } catch (e) {
       say(e.message, true);
       fill.style.width = '0%';
@@ -252,6 +271,7 @@
   function show(link) {
     url.value = link;
     qr.src = '/qr?d=' + encodeURIComponent(link);
+    $('formulario').hidden = true;
     result.hidden = false;
     url.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -269,6 +289,7 @@
   $('again').addEventListener('click', () => {
     file = null; fileInput.value = '';
     result.hidden = true;
+    $('formulario').hidden = false;
     $('dropmsg').hidden = false;
     $('fname').hidden = true;
     say('');
