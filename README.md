@@ -1,4 +1,4 @@
-# 📮 onedrop
+<p align="center"><img src="docs/marca/banner.svg" alt="onedrop: Un enlace. Una descarga. Nada más." width="100%"></p>
 
 ![Go](https://img.shields.io/badge/Go-1.27-blue?logo=go) ![SQLite](https://img.shields.io/badge/SQLite-embebido-blue?logo=sqlite) ![Docker](https://img.shields.io/badge/Docker-compose-blue?logo=docker) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
@@ -13,6 +13,7 @@ Subes un archivo, obtienes un enlace y el archivo **se borra al descargarlo**. S
 ## ✨ Qué incluye
 
 - **Un solo binario** con el servidor, el cliente de terminal y la interfaz web.
+- **`share`**: comparte un archivo desde tu equipo, sin servidor ni cuenta, con un enlace temporal.
 - **Enlaces de un solo uso**, o de varias descargas con `--max-downloads` (hasta 100).
 - **Caducidad** configurable y barrido periódico de restos.
 - **Almacenamiento local o compatible con S3** (Garage, MinIO, R2), elegible por entorno.
@@ -35,7 +36,35 @@ recibir: navegador ──POST /d/<token>──▶ servidor ──▶ descarga y,
 
 ---
 
+## ⚡ Pruébalo en un minuto
+
+Sin servidor propio: `share` abre un túnel temporal desde tu equipo y te da un enlace.
+
+```bash
+# Linux de 64 bits; los demás sistemas están en la página de versiones
+curl -fLo onedrop https://github.com/bioodev/onedrop/releases/latest/download/onedrop_linux_amd64
+chmod +x onedrop
+./onedrop share informe.pdf     # imprime el enlace
+```
+
+```
+onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--yes]
+```
+
+- La primera vez pide permiso para descargar `cloudflared`, el programa que abre el túnel. Con `--yes` no pregunta.
+- El enlace caduca en 1 hora por defecto (máximo 24 horas) y admite una descarga por defecto.
+- **Tu equipo tiene que seguir encendido** y la ventana abierta: el archivo sale de tu equipo y no se copia a ningún sitio.
+- **El tráfico pasa por Cloudflare**, que puede ver el contenido. No hay cifrado extremo a extremo.
+- Los túneles rápidos de Cloudflare **no tienen garantía de disponibilidad**.
+- El archivo original **nunca se borra**. Ctrl+C cancela el enlace.
+
+Hay binarios para Linux, macOS y Windows en la [página de versiones](https://github.com/bioodev/onedrop/releases), con sus sumas en `SHA256SUMS`. Cuando el paquete esté en npm, bastará con `npx onedrop share informe.pdf`.
+
+---
+
 ## 📥 Instalación
+
+Descarga un binario de la [página de versiones](https://github.com/bioodev/onedrop/releases) o compílalo:
 
 ```bash
 git clone https://github.com/bioodev/onedrop.git
@@ -132,8 +161,7 @@ make vet
 
 ## ⚠️ Limitaciones
 
-Versión 0.1:
-
+- **`share` necesita tu equipo encendido** y depende de un túnel de Cloudflare. Si se corta la conexión, el enlace deja de funcionar.
 - **No es un gestor de secretos.** No hay cifrado en el cliente: el servidor ve los archivos.
 - **Una descarga cortada igual cuenta.** Si era la última, el archivo se borra y hay que volver a enviarlo.
 - **Sin reanudación:** si se corta una subida, se envía de nuevo.
@@ -145,13 +173,15 @@ Versión 0.1:
 ## 🗂️ Estructura
 
 ```
-📄 main.go              ← subcomandos serve, send, get y version
-📁 internal/api         ← HTTP y plantillas web
-📁 internal/blob        ← almacenamiento local y S3
-📁 internal/cli         ← servidor, cliente y progreso
+📄 main.go              ← subcomandos serve, send, get, share y version
+📁 internal/api         ← HTTP y plantillas web (templates/: base, envío y descarga)
+📁 internal/blob        ← almacenamiento local, S3 y el archivo original de share
+📁 internal/cli         ← servidor, cliente, share, túnel y progreso
 📁 internal/config      ← variables de entorno
 📁 internal/store       ← SQLite: consumo atómico y barrido
+📁 npm                  ← paquete npx (pendiente de publicar)
 📁 docs                 ← arquitectura, despliegue y operación
+📁 docs/marca          ← logo, banner y paleta
 ```
 
 ---
