@@ -74,6 +74,21 @@ referencia del middleware en el dominio, si no estaba ya. Después actualiza
 3. El volumen se conserva; los envíos en curso que estuvieran subiéndose se
    pierden (no hay reanudación todavía).
 
+## Publicar una versión
+
+1. Partir de `main` limpio y con las pruebas en verde.
+2. `make release VERSION=X.Y.Z`: compila en `dist/` y actualiza `npm/` (versión y
+   sumas). Confirmar esos cambios en `main`.
+3. Etiquetar `vX.Y.Z` y subir la etiqueta.
+4. Crear la versión en GitHub con los archivos de `dist/`, incluido `SHA256SUMS`.
+   **Antes que npm:** el paquete descarga de ahí.
+5. `npm publish ./npm --access public`, con confirmación en dos pasos. Un número de
+   versión no se puede reutilizar.
+6. Esperar unos minutos y probar `npx onedrop@latest version` desde otra carpeta.
+
+Si se vuelve a compilar después de publicar, las sumas deben salir iguales. Si
+cambian, no sustituir los binarios: publicar una versión nueva.
+
 ## Diagnóstico
 
 ```bash
@@ -106,6 +121,15 @@ garage stats | grep -iE "objects|size"
 
 Suele ser `complete` sin todos los trozos: el servidor responde `409` con
 «faltan trozos». El cliente lo muestra y no publica el enlace.
+
+### Problemas con `share`
+
+- «El túnel no abrió»: la red bloquea a Cloudflare o el servicio no está
+  disponible. Reintentar o probar desde otra red.
+- «Se interrumpieron…»: la descarga se cortó y el enlace quedó usado. Hay que
+  compartir de nuevo.
+- «--qr: … ya existe»: no se sobrescriben archivos. Elegir otro nombre.
+- Queda un `onedrop-qr.png`: el proceso terminó a la fuerza. Se puede borrar.
 
 ## Registro
 

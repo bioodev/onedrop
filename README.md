@@ -54,9 +54,10 @@ chmod +x onedrop
 ```
 
 ```
-onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--yes]
+onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--qr imagen.png] [--yes]
 ```
 
+- Muestra el enlace, un código QR y la ruta de una **imagen del QR** (`onedrop-qr.png`, en la carpeta actual). Envía el enlace o la imagen: llevan al mismo sitio. La imagen se borra al terminar, porque el enlace ya no sirve. Con `--qr` eliges dónde guardarla.
 - La primera vez pide permiso para descargar `cloudflared`, el programa que abre el túnel. Con `--yes` no pregunta.
 - El enlace caduca en 1 hora por defecto (máximo 24 horas) y admite una descarga por defecto.
 - **Tu equipo tiene que seguir encendido** y la ventana abierta: el archivo sale de tu equipo y no se copia a ningún sitio.

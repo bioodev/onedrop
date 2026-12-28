@@ -15,6 +15,8 @@
                          onedrop.db      disco local o bucket S3
 ```
 
+Es el modo servidor (`serve`). El modo `share` se describe más abajo.
+
 Un solo proceso. No hay worker, ni cola, ni caché externa: el barrido corre
 dentro del mismo binario cada cinco minutos.
 
@@ -77,7 +79,43 @@ Cada cinco minutos, y una vez al arrancar:
 - purga lápidas antiguas,
 - en S3, aborta los multipart huérfanos al borrar la clave.
 
+### `share`: enviar sin servidor
+
+```
+quien recibe ──HTTPS──▶ Cloudflare ──túnel──▶ cloudflared ──▶ onedrop (127.0.0.1) ──▶ tu archivo
+```
+
+1. Crea una base SQLite temporal y registra el envío ya listo, sin subida por
+   trozos.
+2. Escucha en un puerto libre de `127.0.0.1` y arranca `cloudflared` con un túnel
+   rápido. Usa una configuración vacía propia para no chocar con la del usuario.
+3. Espera a que el nombre del túnel exista y recién entonces muestra el enlace, el
+   QR y la imagen del QR.
+4. Termina al agotarse las descargas, al caducar, si cae el túnel o al cancelar.
+   Cierra el túnel y borra los temporales y la imagen.
+
+`cloudflared` se busca en el `PATH` y en la caché del usuario. Si falta, se
+descarga con permiso, en una versión fija y con su SHA-256 verificado antes de
+ejecutarlo.
+
 ## Decisiones
+
+**`share` no copia ni borra el original.** Un almacén de solo lectura
+(`internal/blob/original.go`) sirve el archivo desde donde está. Lo que muere es el
+enlace.
+
+**Por el túnel solo salen la página y la descarga.** `HandlerCompartir` no
+registra la API, la portada ni `/qr`.
+
+**El enlace se muestra cuando ya resuelve.** Se pregunta a los servidores de
+nombres autoritativos y no al DNS del sistema, que guardaría el «no existe» y haría
+fallar el enlace durante un minuto.
+
+**Las descargas en curso no se cortan.** Al caducar no entran nuevas, pero las
+empezadas terminan. Solo cancelar las interrumpe.
+
+**`npx` no compila nada.** El paquete npm descarga el binario de la versión y
+comprueba su suma, que viaja dentro del paquete. La compilación es reproducible.
 
 **Multipart desde el primer día.** El archivo no atraviesa la aplicación como un
 único cuerpo: se sube por trozos. Eso hace irrelevante el límite de 100 MB por
@@ -107,6 +145,9 @@ concurrencia. Una conexión, WAL y listo.
 ## Límites conocidos
 
 - Un archivo por envío.
+- `share` depende de los túneles rápidos de Cloudflare, sin garantía de
+  disponibilidad, y de que el equipo siga encendido. Cloudflare puede ver el tráfico.
+- `share` se ha probado en Linux; en macOS y Windows solo se comprobó que compila.
 - 10.000 trozos como máximo (S3). Con 32 MiB son ~320 GiB.
 - Sin reanudación: si se corta una subida, se vuelve a enviar.
 - Sin cuotas por usuario: el único control es el token compartido.
