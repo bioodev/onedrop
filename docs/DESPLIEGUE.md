@@ -125,6 +125,10 @@ onedrop get <url> -o /tmp
 
 ## Basic auth del proxy
 
+La instalación de referencia **usa el basic auth de Traefik** delante de
+onedrop: protege todo el sitio, incluidos los enlaces de descarga, así que quien
+recibe un enlace también necesita el usuario y la clave.
+
 El compose declara el middleware, pero **no lo aplica**:
 
 ```yaml
@@ -133,22 +137,30 @@ El compose declara el middleware, pero **no lo aplica**:
 
 Para activarlo hacen falta **las dos cosas**:
 
-1. `ONEDROP_BASIC_AUTH` con el hash:
+1. `ONEDROP_BASIC_AUTH` con el hash. Este comando pide la clave sin mostrarla ni
+   dejarla en el historial, y escribe la línea completa:
 
    ```bash
-   htpasswd -nbB usuario 'clave'   # usuario:$2y$05$...
+   read -rsp 'Clave: ' P; echo
+   printf "ONEDROP_BASIC_AUTH='%s'\n" "$(printf %s "$P" | docker run --rm -i httpd:2-alpine htpasswd -niB USUARIO | tr -d '\r\n')"
+   unset P
    ```
 
-   En una variable de entorno va **entre comillas simples y con un solo `$`**:
-
-   ```env
-   ONEDROP_BASIC_AUTH='usuario:$2y$05$...'
-   ```
-
-   El `$$` es el escape del YAML; en una variable de entorno no se colapsa y
-   Traefik recibe un hash inválido.
+   La línea va **completa, entre comillas simples y con un solo `$`**. El `$$` es
+   el escape del YAML; en una variable de entorno no se colapsa. En Dokploy,
+   pulsa **Save** antes de **Deploy**.
 
 2. En el dominio de Dokploy, campo *Middlewares*: `onedrop-auth@docker`.
+
+Para comprobar qué recibe Traefik sin mostrar el hash, en el servidor:
+
+```bash
+docker inspect -f '{{index .Config.Labels "traefik.http.middlewares.onedrop-auth.basicauth.users"}}' $(docker ps -qf name=onedrop) \
+| awk -F: '{print "largo_hash="length($2), "signos_dolar="gsub(/\$/,"$",$2)}'
+```
+
+Con bcrypt debe dar `largo_hash=60` y `signos_dolar=3`. Otro largo indica que se
+copió incompleto o con caracteres de más.
 
 Declarar el middleware sin engancharlo al router es el fallo más común: el
 servicio responde 200 sin credenciales y parece que «no funciona el basic auth».
@@ -162,7 +174,7 @@ Si el CLI tiene que atravesarlo, exporta la clave en claro:
 | --- | --- |
 | 404 con el dominio correcto | El *Service Name* del dominio no coincide con el servicio del compose, o el router aún no recargó |
 | 200 sin pedir credenciales | El middleware está declarado pero no enganchado al router |
-| 401 siempre, aunque la clave sea correcta | Hash con `$$` o con comillas dentro del valor |
+| 401 siempre, aunque la clave sea correcta | Hash con `$$`, incompleto o con comillas dentro del valor; o falta **Save** antes de **Deploy** |
 | 413 al subir | `ONEDROP_PART_SIZE` por encima del límite del proxy |
 | 524 al subir | Trozo demasiado grande para el ancho de banda; baja `ONEDROP_PART_SIZE` |
 | Los datos desaparecen tras un deploy | Falta el volumen en `/data` |
