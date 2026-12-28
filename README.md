@@ -173,3 +173,7 @@ Nada de esto sustituye a TLS.
 | [Despliegue](docs/DESPLIEGUE.md) | Docker Compose, Dokploy y Garage |
 | [Operación](docs/OPERACION.md) | Respaldos y problemas frecuentes |
 | [Licencia](LICENSE) | MIT |
+
+## 👤 Autoría y licencia
+
+Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA. Licencia [MIT](LICENSE).
