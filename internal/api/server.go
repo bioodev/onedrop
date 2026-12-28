@@ -29,6 +29,10 @@ type Server struct {
 	tmpl  *template.Template
 	log   *slog.Logger
 	now   func() time.Time
+
+	// AlDescargar avisa tras cada intento de descarga, con las que quedan y si
+	// el archivo salió completo. Lo usa el modo share; nil no hace nada.
+	AlDescargar func(restantes int, completa bool)
 }
 
 // New construye el servidor HTTP.

@@ -82,6 +82,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		s.log.Error("abriendo blob", "id", sh.ID, "err", err)
 		http.Error(w, "no se pudo abrir el archivo", http.StatusInternalServerError)
 		s.cleanup(r, sh)
+		s.avisarDescarga(sh, false)
 		return
 	}
 	defer rc.Close()
@@ -92,11 +93,20 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		mime.FormatMediaType("attachment", map[string]string{"filename": sh.Filename}))
 	w.Header().Set("Cache-Control", "no-store")
 
-	if _, err := io.Copy(w, rc); err != nil {
+	n, err := io.Copy(w, rc)
+	if err != nil {
 		s.log.Warn("descarga interrumpida", "id", sh.ID, "err", err)
 	}
 
 	s.cleanup(r, sh)
+	s.avisarDescarga(sh, err == nil && n == sh.Size)
+}
+
+// avisarDescarga llama a AlDescargar con las descargas que quedan.
+func (s *Server) avisarDescarga(sh store.Shipment, completa bool) {
+	if s.AlDescargar != nil {
+		s.AlDescargar(sh.MaxDownloads-sh.Downloads, completa)
+	}
 }
 
 // cleanup borra el archivo y deja una lápida. Si algo falla, el barrido

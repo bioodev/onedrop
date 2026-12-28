@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -18,6 +19,8 @@ func main() {
 
 	var err error
 	switch os.Args[1] {
+	case "share":
+		err = cli.Share(version, os.Args[2:])
 	case "serve":
 		err = cli.Serve(version, os.Args[2:])
 	case "send":
@@ -34,6 +37,9 @@ func main() {
 		os.Exit(2)
 	}
 
+	if errors.Is(err, cli.ErrCancelado) {
+		os.Exit(130)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -44,12 +50,14 @@ func uso() {
 	const txt = `onedrop - envía archivos que se borran al descargarlos
 
 Uso:
+  onedrop share <archivo>            comparte un archivo con un enlace de un solo uso
   onedrop serve                      arranca el servidor
   onedrop send <archivo>             crea un envío e imprime la URL
   onedrop get <url-o-enlace> [-o .]  descarga y destruye el envío
   onedrop version
 
 Ejemplos:
+  onedrop share informe.pdf --expires 2h
   ONEDROP_TOKEN=secreto onedrop serve
   ONEDROP_SERVER=https://drop.midominio ONEDROP_TOKEN=secreto \
     onedrop send informe.zip --expires 6h
