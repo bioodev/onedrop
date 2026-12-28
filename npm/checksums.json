@@ -1,0 +1,7 @@
+{
+  "onedrop_darwin_amd64": "b014f2afd9f6a48e22125415878cb7cf02e1f9593d9bd7ba16cb4b85b4f46f42",
+  "onedrop_darwin_arm64": "5beeb87bcf226f4686d0b389c3d3623a56da4cb36fbfc53dba66577df37133a1",
+  "onedrop_linux_amd64": "4ee2cb71a95b1b650640a0876b3d49e4b80779594073425318ed0ed1db08baac",
+  "onedrop_linux_arm64": "91dfe6d8907490e5606d7075aa7cc08a871484579bd47a57a62d3c385de04646",
+  "onedrop_windows_amd64.exe": "f0d16d734b018aaf25c9f1e3a316fde4f3a065b98f169739c2e83d715340a375"
+}

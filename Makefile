@@ -1,7 +1,7 @@
 BIN := bin/onedrop
 LDFLAGS := -s -w -X main.version=$(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: build test vet smoke run docker clean
+.PHONY: build test vet smoke run docker release clean
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) .
@@ -20,6 +20,10 @@ run: build
 
 docker:
 	docker build -t onedrop:dev .
+
+release:
+	@test -n "$(VERSION)" || { echo "uso: make release VERSION=X.Y.Z"; exit 2; }
+	bash scripts/compilar-release.sh $(VERSION)
 
 clean:
 	rm -rf bin
