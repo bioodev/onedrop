@@ -1,7 +1,7 @@
 {
-  "onedrop_darwin_amd64": "b014f2afd9f6a48e22125415878cb7cf02e1f9593d9bd7ba16cb4b85b4f46f42",
-  "onedrop_darwin_arm64": "5beeb87bcf226f4686d0b389c3d3623a56da4cb36fbfc53dba66577df37133a1",
-  "onedrop_linux_amd64": "4ee2cb71a95b1b650640a0876b3d49e4b80779594073425318ed0ed1db08baac",
-  "onedrop_linux_arm64": "91dfe6d8907490e5606d7075aa7cc08a871484579bd47a57a62d3c385de04646",
-  "onedrop_windows_amd64.exe": "f0d16d734b018aaf25c9f1e3a316fde4f3a065b98f169739c2e83d715340a375"
+  "onedrop_darwin_amd64": "c0dfaa2ed3592791bb5a86d1fc5ee5b59cb6f8b5e4430dc89d5b5700d5f991e0",
+  "onedrop_darwin_arm64": "a8af22f1b6a997d7e0b68eba5ed1de838e4e9d72d65df25854ea439625b1d836",
+  "onedrop_linux_amd64": "55333bf929623a20bba3f09a424c6dc181d2a9c838465c72486c21b6957d6c6c",
+  "onedrop_linux_arm64": "af2ab709711fa4409568e8827f36ea76c9879f159155f81382d71ead897e9d2c",
+  "onedrop_windows_amd64.exe": "378af0b29da432debf4132e77be74537a997833adcc194311585e66a8f170b90"
 }

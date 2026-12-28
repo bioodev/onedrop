@@ -1,6 +1,6 @@
 {
   "name": "onedrop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Envía archivos con enlaces de un solo uso que se borran al descargarlos",
   "license": "MIT",
   "bin": {
