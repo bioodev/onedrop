@@ -41,10 +41,16 @@ recibir: navegador ──POST /d/<token>──▶ servidor ──▶ descarga y,
 Sin servidor propio: `share` abre un túnel temporal desde tu equipo y te da un enlace.
 
 ```bash
+npx onedrop share informe.pdf     # imprime el enlace
+```
+
+Con Node 18 o superior no hay nada que instalar. Sin Node, descarga el binario:
+
+```bash
 # Linux de 64 bits; los demás sistemas están en la página de versiones
 curl -fLo onedrop https://github.com/bioodev/onedrop/releases/latest/download/onedrop_linux_amd64
 chmod +x onedrop
-./onedrop share informe.pdf     # imprime el enlace
+./onedrop share informe.pdf
 ```
 
 ```
@@ -58,7 +64,7 @@ onedrop share <archivo> [--expires 1h] [--max-downloads 1] [--yes]
 - Los túneles rápidos de Cloudflare **no tienen garantía de disponibilidad**.
 - El archivo original **nunca se borra**. Ctrl+C cancela el enlace.
 
-Hay binarios para Linux, macOS y Windows en la [página de versiones](https://github.com/bioodev/onedrop/releases), con sus sumas en `SHA256SUMS`. Cuando el paquete esté en npm, bastará con `npx onedrop share informe.pdf`.
+Hay binarios para Linux, macOS y Windows en la [página de versiones](https://github.com/bioodev/onedrop/releases), con sus sumas en `SHA256SUMS`. `npx` descarga ese mismo binario y comprueba su suma antes de ejecutarlo.
 
 ---
 
@@ -179,7 +185,7 @@ make vet
 📁 internal/cli         ← servidor, cliente, share, túnel y progreso
 📁 internal/config      ← variables de entorno
 📁 internal/store       ← SQLite: consumo atómico y barrido
-📁 npm                  ← paquete npx (pendiente de publicar)
+📁 npm                  ← paquete npm, para usarlo con npx
 📁 docs                 ← arquitectura, despliegue y operación
 📁 docs/marca          ← logo, banner y paleta
 ```
