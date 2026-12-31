@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/marca/banner.svg" alt="onedrop: Un enlace. Una descarga. Nada más." width="100%"></p>
 
-![Go](https://img.shields.io/badge/Go-1.27-blue?logo=go) ![SQLite](https://img.shields.io/badge/SQLite-embebido-blue?logo=sqlite) ![Docker](https://img.shields.io/badge/Docker-compose-blue?logo=docker) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
+![Go](https://img.shields.io/badge/Go-1.27-blue?logo=go) ![SQLite](https://img.shields.io/badge/SQLite-embebido-blue?logo=sqlite) ![Docker](https://img.shields.io/badge/Docker-compose-blue?logo=docker) ![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)
 
 > Envío de archivos autoalojado con enlaces que se destruyen al descargarlos.
 
@@ -209,8 +209,10 @@ Nada de esto sustituye a TLS.
 | [Arquitectura](docs/ARQUITECTURA.md) | Decisiones de diseño y modelo de datos |
 | [Despliegue](docs/DESPLIEGUE.md) | Docker Compose, Dokploy y Garage |
 | [Operación](docs/OPERACION.md) | Respaldos y problemas frecuentes |
-| [Licencia](LICENSE) | MIT |
+| [Licencia](LICENSE) | AGPL-3.0-or-later ([licencia comercial](COMMERCIAL.md)) |
 
 ## 👤 Autoría y licencia
 
-Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA. Licencia [MIT](LICENSE).
+Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA.
+
+Licencia [AGPL-3.0-or-later](LICENSE): puedes usarlo, modificarlo y autoalojarlo libremente; si lo ofreces a terceros por red debes publicar el código de tu versión. Para usos cerrados hay licencia comercial: ver [COMMERCIAL.md](COMMERCIAL.md). Contribuciones: [CONTRIBUTING.md](CONTRIBUTING.md). Las versiones anteriores al 2026-12-31 (incluidas las publicadas en npm) siguen bajo MIT.

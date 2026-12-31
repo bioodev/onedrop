@@ -2,7 +2,7 @@
   "name": "onedrop",
   "version": "0.3.0",
   "description": "Envía archivos con enlaces de un solo uso que se borran al descargarlos",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "bin": {
     "onedrop": "bin/onedrop.js"
   },
