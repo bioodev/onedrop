@@ -1,8 +1,24 @@
-<p align="center"><img src="docs/marca/banner.svg" alt="onedrop: Un enlace. Una descarga. Nada más." width="100%"></p>
+<div align="center">
 
-![Go](https://img.shields.io/badge/Go-1.27-blue?logo=go) ![SQLite](https://img.shields.io/badge/SQLite-embebido-blue?logo=sqlite) ![Docker](https://img.shields.io/badge/Docker-compose-blue?logo=docker) ![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)
+<h1><img src="docs/marca/banner.svg" alt="onedrop: Un enlace. Una descarga. Nada más." width="100%"></h1>
 
-> Envío de archivos autoalojado con enlaces que se destruyen al descargarlos.
+<p><b>Envío de archivos autoalojado con enlaces que se destruyen al descargarlos.</b></p>
+
+<p>
+  <img src="https://img.shields.io/badge/Go-1.27-0B7285?logo=go&logoColor=white" alt="Go 1.27">
+  <img src="https://img.shields.io/badge/SQLite-embebido-0B7285?logo=sqlite&logoColor=white" alt="SQLite embebido">
+  <img src="https://img.shields.io/badge/Docker-compose-0B7285?logo=docker&logoColor=white" alt="Docker compose">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-AGPL--3.0-0B2530" alt="Licencia AGPL-3.0"></a>
+</p>
+
+<p>
+  <a href="#-pruébalo-en-un-minuto">Pruébalo</a> ·
+  <a href="#-instalación">Instalación</a> ·
+  <a href="#-uso">Uso</a> ·
+  <a href="#-referencias">Documentación</a>
+</p>
+
+</div>
 
 Subes un archivo, obtienes un enlace y el archivo **se borra al descargarlo**. Sin cuentas, sin nube ajena y sin el límite de los servicios que incrustan el contenido en la URL. Es para archivos grandes (informes, respaldos, videos) donde lo que quieres es que el enlace muera.
 
@@ -188,7 +204,8 @@ make vet
 📁 internal/store       ← SQLite: consumo atómico y barrido
 📁 npm                  ← paquete npm, para usarlo con npx
 📁 docs                 ← arquitectura, despliegue y operación
-📁 docs/marca          ← logo, banner y paleta
+📁 docs/marca           ← símbolo y banner
+📁 docs/assets          ← logo claro, oscuro y símbolo
 ```
 
 ---
@@ -209,6 +226,7 @@ Nada de esto sustituye a TLS.
 | [Arquitectura](docs/ARQUITECTURA.md) | Decisiones de diseño y modelo de datos |
 | [Despliegue](docs/DESPLIEGUE.md) | Docker Compose, Dokploy y Garage |
 | [Operación](docs/OPERACION.md) | Respaldos y problemas frecuentes |
+| [Identidad](docs/design.md) | Logo, colores y tipografía |
 | [Licencia](LICENSE) | AGPL-3.0-or-later ([licencia comercial](COMMERCIAL.md)) |
 
 ## 👤 Autoría y licencia
